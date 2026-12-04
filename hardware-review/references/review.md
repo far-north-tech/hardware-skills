@@ -26,13 +26,19 @@ $SKILL/scripts/run.sh board_facts.py <board.kicad_pcb> <scratch>/facts --images 
 - `parts.txt`: every part, every pad: pin name, pin type and net. This is the netlist you check against datasheets.
 - `nets.txt`: every net with its pads, routed length per layer, track widths, via count and pours.
 - `decoupling.txt`: each supply pin's nearest capacitor on the same net.
-- `pairs.txt`: differential pair lengths, layers and vias.
+- `pairs.txt`: differential pairs: for each two parts both lines reach, each line's length, layers and vias between
+  them, with stubs to the other parts. Match the driver-to-connector row; ESD parts and test points are stubs.
 - PNGs of each copper layer and silkscreen, and 3D renders. Look at them: pours, plane gaps under fast signals,
   polarity marks and connector positions are faster to judge by eye than by numbers.
 
-For anything the files don't cover, write a short pcbnew snippet (run with KiCad's Python) against the board. Common
-ones: the tracks and vias between two pads, the narrowest copper on a net (tracks and pours), what lies under a
-track on the next layer.
+For what the files don't cover, `layout.py` (zones refilled in memory, the board file untouched):
+- `layout.py tracks <board> NET...`: every track and via on the nets, with widths, ends and layers.
+- `layout.py path <board> NET U4.1 J1`: the copper path between two pads through tracks, vias and pours: each
+  step, the narrowest track and the vias in parallel at each layer change.
+- `layout.py planes <board> NET...`: what pour lies under each track on the next layers; gaps and net changes.
+- `layout.py region <board> F.Cu,Edge.Cuts X1 Y1 X2 Y2 <out.png>`: a close-up picture of one area.
+
+Write a pcbnew snippet only for what these don't answer.
 
 ## 2. Placement against JLCPCB's footprints
 
@@ -86,10 +92,11 @@ From `parts.txt` and the catalogue lines from `preflight.py`:
 ## 5. Current paths
 
 For every path carrying more than a few hundred mA (input to regulator, switch, connector, motor, load):
-- Trace it pad by pad: tracks, pours, vias and layer changes. Find the narrowest copper along it (pour pieces
-  count; a pour that never got filled on one piece is a real fault) and check width and via count against the
-  current. Rough guide on 1 oz outer copper for about 10 °C rise: 0.5 mm per amp short runs, and 0.3 mm vias
-  carry about 1 A each; use a calculator (IPC-2152) when margin matters.
+- Trace it pad by pad with `layout.py path`: tracks, pours, vias and layer changes. Find the narrowest copper
+  along it (pour pieces count: look at each one with `layout.py region`; a pour that never got filled on one piece
+  is a real fault) and check width and via count against the current. Rough guide on 1 oz outer copper for about
+  10 °C rise: 0.5 mm per amp short runs, and 0.3 mm vias carry about 1 A each; use a calculator (IPC-2152) when
+  margin matters.
 - The return path: the ground current flows back under or beside the path, not round a slot.
 - Hot parts: dissipation of regulators, switches, shunts and FETs at full current, and enough copper and vias
   under them.
@@ -116,12 +123,13 @@ From `decoupling.txt`, then the datasheets:
 
 ## 8. High-speed and sensitive signals
 
-From `pairs.txt` and the layer images:
+From `pairs.txt`, `layout.py planes` and the layer images:
 - Differential pairs (USB, Ethernet, LVDS, MIPI): routed together, length-matched (USB 2.0 High Speed: within a
   few mm is plenty, far tighter than needed; a 10 mm mismatch is a finding), the same layers and the same number
   of vias on both lines, and the trace width / gap the stack-up needs for the impedance (90 Ω for USB).
 - An unbroken reference plane under every fast line: no gaps, splits or other layers' tracks cutting the plane
-  under it. Look at the plane layer image beneath each pair.
+  under it. `layout.py planes` lists each stretch with no pour beneath and each change of net beneath; look at the
+  plane layer image too.
 - ESD protection in the line (flow-through where the part allows), close to the connector, with short stubs.
 - Crystals: short traces, ground underneath, nothing fast routed past them.
 - Switching regulators: the hot loop (input capacitor, switch, diode / low-side FET) tight; the feedback trace

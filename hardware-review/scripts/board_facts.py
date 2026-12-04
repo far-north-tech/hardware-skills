@@ -8,7 +8,8 @@
 - nets.txt: every net: its pads, routed length per layer, narrowest and widest track, vias, and zones (pours).
 - decoupling.txt: for every supply pin of every IC and connector (pin type power_in, or a supply-like pin name), the
   nearest capacitor pad on the same net and its distance.
-- pairs.txt: nets that look like differential pairs (_P/_N, +/-, DP/DM): length, layers and vias of each line.
+- pairs.txt: nets that look like differential pairs (_P/_N, +/-, DP/DM): for each two parts both lines reach, each
+  line's routed length, layers and vias between them, with stubs to other parts (ESD, test points) separately.
 - With --images: PNGs of each copper layer and the silkscreens (needs pdftoppm), and 3D renders of both sides.
 
 Positions are in mm in the board's own coordinates (y down), so they can be compared with KiCad's status bar.
@@ -23,7 +24,9 @@ from shutil import which
 from subprocess import run
 from tempfile import TemporaryDirectory
 
-from pcbnew import BOARD, F_Cu, FOOTPRINT, LoadBoard, ToMM
+from pcbnew import BOARD, FOOTPRINT, LoadBoard, ToMM
+
+from copper_graph import build, pad_name
 
 KICAD_CLI = environ.get("KICAD_CLI", "kicad-cli")
 PART_NUMBER_FIELDS = ("LCSC", "LCSC Part #", "LCSC Part", "JLCPCB Part #", "MPN", "Manufacturer Part Number")
@@ -158,23 +161,56 @@ def write_pairs(board: BOARD, output: Path) -> None:
             if other and f"{stem}{other}" in nets and stem not in paired:
                 paired[stem] = (name, f"{stem}{other}")
             break
-    lines = ["Lengths are the sum of every track on the net, branches and stubs included; via barrels not counted."]
+    lines = ["For each pair: the routed length between each two parts that both lines reach (pads of one part taken",
+             "together, so a connector's A and B pads count once), longest first. The row from the driver to the",
+             "connector is the one to match; ESD parts, test points and the like hang off it as stubs, listed per row",
+             "as the routed distance from that part's nearest pad to the path. Via barrels are not counted."]
     for stem, members in sorted(paired.items()):
-        summary = []
-        for net in members:
-            lengths, via_count = defaultdict(float), 0
-            for item in board.GetTracks():
-                if item.GetNetname() != net:
-                    continue
-                if item.GetClass() == "PCB_VIA":
-                    via_count += 1
-                else:
-                    lengths[board.GetLayerName(item.GetLayer())] += ToMM(item.GetLength())
-            layers = ", ".join(f"{layer} {length:.1f}" for layer, length in sorted(lengths.items()))
-            summary.append((sum(lengths.values()), f"  {net}: {sum(lengths.values()):.1f} mm ({layers}), {via_count} vias"))
-        lines.append(f"{stem}: difference {abs(summary[0][0] - summary[1][0]):.1f} mm")
-        lines += [text for _, text in summary]
+        rows = [part_paths(board, net) for net in members]
+        common = sorted(set(rows[0]) & set(rows[1]), key=lambda parts: -max(rows[0][parts][0], rows[1][parts][0]))
+        lines.append(f"{stem}: {members[0]} / {members[1]}")
+        if not common:
+            lines.append("  no two parts joined by tracks on both lines")
+        for parts in common:
+            first, second = rows[0][parts], rows[1][parts]
+            lines.append(f"  {parts[0]} to {parts[1]}: difference {abs(first[0] - second[0]):.1f} mm")
+            lines += [f"    {net}: {text}" for net, (_, text) in zip(members, (first, second))]
     (output / "pairs.txt").write_text("\n".join(lines) + "\n")
+
+
+def part_paths(board: BOARD, net: str) -> dict[tuple[str, str], tuple[float, str]]:
+    """(part, part) -> (routed length, description) for the shortest path between each two parts' pads on the net."""
+    graph = build(board, net)
+    by_part = defaultdict(list)
+    for node in graph.pads:
+        by_part[node[1]].append(node)
+    found = {}
+    references = sorted(by_part)
+    for index, first in enumerate(references):
+        distances, _ = graph.distances(by_part[first])
+        for second in references[index + 1:]:
+            reached = [(distances[node], node) for node in by_part[second] if node in distances]
+            if not reached:
+                continue
+            length, end = min(reached)
+            from_end, _ = graph.distances([end])
+            start = min((node for node in by_part[first] if node in from_end), key=from_end.get)
+            nodes, steps = graph.path(start, end)
+            by_layer = defaultdict(float)
+            for step in steps:
+                if step.kind == "track":
+                    by_layer[step.layer] += step.length
+            vias = len({id(step.item) for step in steps if step.kind == "via"})
+            layers = ", ".join(f"{layer} {length_on:.1f}" for layer, length_on in sorted(by_layer.items()))
+            off_path, _ = graph.distances(nodes)
+            stubs = []
+            for reference in references:
+                if reference not in (first, second):
+                    stub = min((off_path[node] for node in by_part[reference] if node in off_path), default=None)
+                    stubs.append(f"{reference} {f'{stub:.1f} mm' if stub is not None else 'not joined by tracks'}")
+            found[(first, second)] = (length, f"{length:.1f} mm ({layers or 'no track'}), {vias} via(s)"
+                                              f"{'; stubs: ' + ', '.join(stubs) if stubs else ''}")
+    return found
 
 
 def write_images(board: BOARD, board_path: Path, output: Path) -> None:
