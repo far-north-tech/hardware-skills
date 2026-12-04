@@ -19,13 +19,16 @@ from subprocess import run
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from pcbnew import BOARD, PAD, B_Cu, B_Paste, F_Cu, F_Paste, LoadBoard, PAD_ATTRIB_NPTH, ToMM
+from pcbnew import (BOARD, CAPPING_MODE_CAPPED, ERROR_INSIDE, FILLING_MODE_FILLED, PAD, B_Cu, B_Paste, F_Cu, F_Paste,
+                    LoadBoard, PAD_ATTRIB_NPTH, ToMM)
 
 KICAD_CLI = environ.get("KICAD_CLI", "kicad-cli")
 LCSC_FIELDS = ("LCSC", "LCSC Part #", "LCSC Part", "LCSC Part Number", "JLCPCB Part #", "JLCPCB Part", "JLC")
 DEFAULT_PARTS_DATABASE = Path.home() / ".local/share/kicad-mcp/jlcpcb_parts.db"
 # A via drill this close to a soldered pad's copper still opens into the joint (mask misregistration), mm.
 DRILL_MARGIN = 0.1
+# Holes this close to a soldered pad are listed as near misses (clear, with a thin mask web), mm.
+NEAR_MISS = 0.2
 # Pads at least this big on both sides are thermal pads, where vias are normal, mm.
 THERMAL_PAD_SIZE = 1.5
 # A placement further than this from the part's own origin is stale, not just a different origin convention, mm.
@@ -149,26 +152,58 @@ def check_geometry(board: BOARD) -> None:
 
 
 def check_vias_in_pads(board: BOARD, vias: list) -> None:
-    """Open vias in soldered pads draw the solder away from the joint. KiCad's DRC has no rule for it."""
+    """Open vias in soldered pads draw the solder away from the joint. KiCad's DRC has no rule for it. One line per
+    via, with every pad it touches; vias set as filled and capped (KiCad 10's via properties) are reported apart."""
     pads: list[tuple[str, PAD, int]] = []
     for footprint in board.GetFootprints():
         for pad in footprint.Pads():
             if pad.GetDrillSize().x == 0 and pad.GetNumber():
                 pads += [(footprint.GetReference(), pad, copper) for copper, paste in ((F_Cu, F_Paste), (B_Cu, B_Paste))
                          if pad.IsOnLayer(copper) and pad.IsOnLayer(paste)]
-    found, thermal = [], 0
+    in_pads, near, protected, thermal = [], [], [], 0
     for via in vias:
+        radius = ToMM(via.GetDrillValue()) / 2
+        touched, close = [], []
         for reference, pad, layer in pads:
-            reach = via.GetDrillValue() // 2 + int(DRILL_MARGIN * 1e6)
-            if not via.IsOnLayer(layer) or not pad.HitTest(via.GetPosition(), reach):
+            if not via.IsOnLayer(layer) or not pad.HitTest(via.GetPosition(), int((radius + NEAR_MISS) * 1e6)):
                 continue
             if ToMM(min(pad.GetSize(layer).x, pad.GetSize(layer).y)) >= THERMAL_PAD_SIZE:
                 thermal += 1
+                continue
+            outline = pad.GetEffectivePolygon(layer, ERROR_INSIDE)
+            name = f"{reference} pad {pad.GetNumber()}"
+            if outline.Contains(via.GetPosition()):
+                touched.append(f"{name} (centre in the pad)")
+                continue
+            gap = ToMM(int(outline.SquaredDistance(via.GetPosition()) ** 0.5)) - radius
+            if gap < 0:
+                touched.append(f"{name} (hole cuts {-gap:.3f} mm into the pad)")
+            elif gap < DRILL_MARGIN:
+                touched.append(f"{name} (hole edge {gap:.3f} mm from the pad, under the mask web)")
             else:
-                found.append(f"{reference} pad {pad.GetNumber()} ({pad.GetNetname()})")
-    report("FAIL" if found else "OK", "Vias in soldered pads",
-           f"{len(found)} outside thermal pads ({thermal} in large pads, not counted); a fault unless the order has "
-           "filled and capped vias", found)
+                close.append(f"{name} (hole edge {gap:.3f} mm from the pad)")
+        where = (f"via at ({ToMM(via.GetPosition().x):.2f}, {ToMM(via.GetPosition().y):.2f}) {via.GetNetname()}, "
+                 f"{2 * radius:.2f} mm hole: ")
+        sealed = via.GetFillingMode() == FILLING_MODE_FILLED and via.GetCappingMode() == CAPPING_MODE_CAPPED
+        if touched:
+            (protected if sealed else in_pads).append(where + ", ".join(touched))
+        elif close:
+            near.append(where + ", ".join(close))
+    report("FAIL" if in_pads else "OK", "Vias in soldered pads",
+           f"{len(in_pads)} via(s) open into a soldered pad ({thermal} in thermal pads, not counted); a fault on "
+           "JLCPCB's standard process (vias tented, not filled) unless a design note accepts it" if in_pads else
+           f"none outside thermal pads ({thermal} in thermal pads, not counted)", in_pads)
+    if protected:
+        report("INFO", "Filled and capped vias in pads", f"{len(protected)}: fine only if the order includes JLCPCB's "
+               "via-in-pad option (filled and capped); confirm on the order page", protected)
+    if near:
+        report("INFO", "Vias near soldered pads", f"{len(near)} with the hole edge {DRILL_MARGIN}-{NEAR_MISS} mm "
+               "from a pad: clear, but the mask web between is thin", near)
+    tenting = {"front": board.GetDesignSettings().m_TentViasFront, "back": board.GetDesignSettings().m_TentViasBack}
+    report("INFO", "Via settings", f"board default tenting front {tenting['front']}, back {tenting['back']}; "
+           f"{sum(1 for via in vias if via.GetFillingMode() == FILLING_MODE_FILLED)} via(s) set as filled, "
+           f"{sum(1 for via in vias if via.GetCappingMode() == CAPPING_MODE_CAPPED)} as capped. The order page decides "
+           "what is made: check it against these")
 
 
 def only_file(given: str | None, directory: Path, patterns: list[str], check: str) -> Path | None:
@@ -289,7 +324,7 @@ def drill_holes(texts: list[str]) -> Counter:
     return holes
 
 
-def check_gerbers(archive_path: Path | None, board_path: Path, scratch: Path) -> None:
+def check_gerbers(archive_path: Path | None, board: BOARD, board_path: Path, scratch: Path) -> None:
     """Plot the current board again and compare: catches order files older than the last change to the board."""
     if not archive_path:
         return
@@ -322,14 +357,69 @@ def check_gerbers(archive_path: Path | None, board_path: Path, scratch: Path) ->
     wanted = copper | {function for function in fresh if function.startswith(("Soldermask", "Profile", "Legend"))}
     missing = sorted(wanted - set(ordered))
     report("FAIL" if missing else "OK", "Gerber layers", "missing" if missing else f"{len(ordered)} present", missing)
-    differ = sorted(function for function, text in ordered.items()
-                    if function in fresh and normalised(text) not in fresh[function])
+    differ = []
+    for function, text in sorted(ordered.items()):
+        if function not in fresh or normalised(text) in fresh[function]:
+            continue
+        lines = set(normalised(text).splitlines())
+        only_files, only_board = min(((len(lines - set(plot.splitlines())), len(set(plot.splitlines()) - lines))
+                                      for plot in fresh[function]), key=sum)
+        differ.append(f"{function}: {only_files} line(s) only in the order file, {only_board} only in a fresh plot")
     report("FAIL" if differ else "OK", "Gerbers against board",
-           "differ from a fresh plot: stale files, or other export options (confirm which)" if differ else
+           "differ from a fresh plot: stale files, or other export options (confirm which; a few lines in every "
+           "layer suggests options, many in copper and mask suggests a changed board)" if differ else
            "identical to a fresh plot", differ)
-    same = drill_holes(drills) == drill_holes([path.read_text() for path in drill_directory.glob("*.drl")])
-    report("OK" if same else "FAIL", "Drill files against board", "same holes" if same else
-           "holes differ: stale files, or another origin (confirm which)")
+    compare_drills(drill_holes(drills), drill_holes([path.read_text() for path in drill_directory.glob("*.drl")]),
+                   board)
+
+
+def compare_drills(ordered: Counter, fresh: Counter, board: BOARD) -> None:
+    if ordered == fresh:
+        report("OK", "Drill files against board", f"same {sum(fresh.values())} holes")
+        return
+    sizes_ordered = Counter({size: 0 for size, *_ in fresh})
+    sizes_fresh = Counter({size: 0 for size, *_ in ordered})
+    for (size, *_), number in ordered.items():
+        sizes_ordered[size] += number
+    for (size, *_), number in fresh.items():
+        sizes_fresh[size] += number
+    details = [f"{size} mm: {sizes_ordered[size]} in the files, {sizes_fresh[size]} on the board"
+               for size in sorted(set(sizes_ordered) | set(sizes_fresh))]
+    only_files, only_board = ordered - fresh, fresh - ordered
+    flip = -1 if sum(1 for hole in fresh if len(hole) > 2 and hole[2] < 0) > len(fresh) / 2 else 1
+    items = board_holes(board)
+    for label, holes in (("only in the files", only_files), ("only on the board", only_board)):
+        for size, *numbers in sorted(holes)[:15]:
+            position = (numbers[0], flip * numbers[1]) if len(numbers) >= 2 else None
+            what = nearest_hole(items, position) if position else None
+            details.append(f"{label}: {size} mm at ({position[0]:.2f}, {position[1]:.2f})"
+                           f"{' - ' + what if what else ''}" if position else f"{label}: {size} mm slot")
+        if len(holes) > 15:
+            details.append(f"{label}: ... {sum(holes.values()) - 15} more")
+    same_counts = sizes_ordered == sizes_fresh
+    report("FAIL", "Drill files against board",
+           f"{sum(only_files.values())} hole(s) only in the files, {sum(only_board.values())} only on the board"
+           + (": same count per size, so moved holes or another origin" if same_counts else
+              ": different counts, so the files are older or newer than the board") +
+           " (board positions in mm, y down)", details)
+
+
+def board_holes(board: BOARD) -> list[tuple[float, float, str]]:
+    """Every hole on the board (mm, y down) and what it is, to name the holes that differ."""
+    found = [(ToMM(item.GetPosition().x), ToMM(item.GetPosition().y), f"via on {item.GetNetname() or 'no net'}")
+             for item in board.GetTracks() if item.GetClass() == "PCB_VIA"]
+    found += [(ToMM(pad.GetPosition().x), ToMM(pad.GetPosition().y),
+               f"{footprint.GetReference()} pad {pad.GetNumber()}")
+              for footprint in board.GetFootprints() for pad in footprint.Pads() if pad.GetDrillSize().x]
+    return found
+
+
+def nearest_hole(holes: list[tuple[float, float, str]], position: tuple[float, float]) -> str | None:
+    """What is at a hole position on the board; for a hole only in the files, the nearest hole now (it moved)."""
+    if not holes:
+        return None
+    distance, what = min((((x - position[0]) ** 2 + (y - position[1]) ** 2) ** 0.5, what) for x, y, what in holes)
+    return what if distance < 0.01 else f"nearest on the board: {what}, {distance:.2f} mm away"
 
 
 def check_git(board_path: Path) -> None:
@@ -372,7 +462,7 @@ def main() -> None:
         cpl = only_file(arguments.cpl, directory, ["*[cC][pP][lL]*.csv", "*-pos.csv", "*position*.csv"],
                         "Placement file")
         check_assembly_files(board, bom, cpl, arguments.parts_db)
-        check_gerbers(only_file(arguments.gerbers, directory, ["*[gG]erber*.zip"], "Gerbers"), copy, scratch)
+        check_gerbers(only_file(arguments.gerbers, directory, ["*[gG]erber*.zip"], "Gerbers"), board, copy, scratch)
     print("\n" + ", ".join(f"{count} {status}" for status, count in results.items()))
     raise SystemExit(1 if results["FAIL"] else 0)
 

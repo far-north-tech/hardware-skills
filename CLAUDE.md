@@ -8,7 +8,9 @@ levels (check, review, audit) plus a production-file check.
 - `hardware-review/SKILL.md`: levels, ground rules, setup, the check level, the report format, reviews.md.
 - `hardware-review/references/`: `review.md`, `audit.md`, `production.md`, `reviews-file.md`, `jlcpcb.md`.
 - `hardware-review/scripts/`: `run.sh` (finds KiCad's Python), `preflight.py` (check level), `board_facts.py`
-  (netlist, nets, decoupling, pairs, images), `assembly_fit.py` (placement file against JLCPCB's footprints).
+  (netlist, nets, decoupling, pairs, images), `layout.py` (tracks, copper paths, planes under tracks, region
+  images), `copper_graph.py` (a net's copper as a graph, for the two before), `assembly_fit.py` (placement file
+  against JLCPCB's footprints).
   Python style: full-word names, type hints, `from X import Y` imports.
 
 ## Keep board data out of this repo
@@ -32,7 +34,8 @@ Where eval files live (both gitignored):
   footprints for the test boards). `iteration-N/` is one round: `<case>/{with,without}_skill/` (project copy,
   `outputs/`, `grading.json`, `timing.json`), `prompts/` (the exact run prompts), `grades.py`, `runs/` (the
   aggregator's layout, symlinks), `benchmark.json`/`.md` and `review.html`. `HISTORY.md` logs each round:
-  skill commit, results, and grader changes that make rounds not directly comparable.
+  skill commit, results, and grader changes that make rounds not directly comparable. `BACKLOG.md` lists
+  suggested skill changes from past rounds, with their evidence: check it before changing the skill.
 
 Start a new round as the next `iteration-N`, reusing the previous round's `prompts/` with paths updated; save
 each run's tokens and duration from its task notification into `timing.json` straight away. Add the round to

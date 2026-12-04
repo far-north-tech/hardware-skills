@@ -80,6 +80,7 @@ SKILL=<this skill's folder>
 $SKILL/scripts/run.sh preflight.py <board.kicad_pcb> [--bom F] [--cpl F] [--gerbers ZIP]   # check level
 $SKILL/scripts/run.sh board_facts.py <board.kicad_pcb> <scratch>/facts --images           # review, audit
 $SKILL/scripts/run.sh assembly_fit.py <board.kicad_pcb> <cpl.csv> <footprint folder> [--easyeda2kicad PATH]
+$SKILL/scripts/run.sh layout.py tracks|path|planes|region <board.kicad_pcb> ...           # review, audit
 ```
 
 KiCad prints `Debug:` lines on stderr; filter them out (`2>&1 | grep -v Debug:`). Write scratch output to the
@@ -96,11 +97,18 @@ drops out silently.
 
 - **FAIL**: almost always "fix before ordering". Vias in soldered pads are a fault on JLCPCB's standard process
   (vias are tented, not filled, so solder wicks down the hole), unless the order includes filled and capped vias.
-  A "custom rules not applied" failure means DRC ran without the project's own rules, so a clean DRC means little
-  until the rule file parses.
+  Preflight lists each via once, with every pad it touches and how far the hole reaches into it; vias set as
+  filled and capped, and near misses, are listed apart. A "custom rules not applied" failure means DRC ran without
+  the project's own rules, so a clean DRC means little until the rule file parses.
+- **Accepted exceptions**: before calling a FAIL a fault, look in the design notes, the ordering guide and
+  `reviews.md` for a recorded decision to accept that exact item (a via the designer chose to leave, an excluded
+  DRC finding). If there is one, check its stated reasons against the board, then report it under "Your decision",
+  citing the note, not as a new fault. If its reasons no longer hold, say which and why.
 - **Gerbers or drills differ from a fresh plot**: the order files are older than the board, or were exported with
-  other options. Look at which layers differ and the dates before calling it either way; regenerating with the
-  project's own export script settles it.
+  other options. Preflight counts the differing lines per layer, and lists holes only in the files or only on the
+  board with what is there now: holes that moved, or a few lines in every layer, tell the two apart. File dates
+  prove little (a git checkout gives every file the same date). Regenerating with the project's own export script
+  settles it.
 - **INFO lists need judgment, not a glance**:
   - Excluded DRC/ERC findings and switched-off checks: does each reason still hold for this version?
   - Parts not assembled: is each one meant to be left off (test points, mounting holes, optional parts)?
