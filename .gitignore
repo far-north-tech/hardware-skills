@@ -1,0 +1,5 @@
+# Test cases and results built from real boards: kept in the working tree, never committed.
+evals/
+*-workspace/
+__pycache__/
+*.pyc
