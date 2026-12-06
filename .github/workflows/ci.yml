@@ -50,7 +50,7 @@ jobs:
         run: python -m unittest -v tests/test_skill_files.py
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Week of the year
         id: week
         run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
