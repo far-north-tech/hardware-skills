@@ -9,6 +9,7 @@
       "name": "hardware-review",
       "source": "./",
       "description": "Review a KiCad PCB / PCBA and its JLCPCB order files before ordering: check, review or audit, plus a check of the fab's returned CAM files.",
+      "license": "GPL-3.0-or-later",
       "category": "development",
       "keywords": ["kicad", "pcb", "jlcpcb", "hardware", "review"],
       "skills": ["./hardware-review"]

@@ -1,6 +1,7 @@
 ---
 name: hardware-review
 description: Review a PCB / PCBA design (KiCad, ordered from JLCPCB) before the board is ordered, at one of three levels - check (are the order files safe to upload), review (is the board built right) or audit (will the circuit work, against every datasheet) - plus a production check of the fab's returned CAM files. Use it whenever someone is about to order, fabricate or assemble a board, or asks for a final check, critique pass, design review, "anything left before I order?", "double check the connections / placements", "run a full analysis", or to check gerbers, BOM, CPL, footprints, pinouts, polarity or JLCPCB placement before paying, even if they don't say "review". Also use it when JLCPCB sends back production files to confirm. Not for designing or routing a board, firmware-only work, or bring-up debugging of a board already built.
+license: GPL-3.0-or-later
 ---
 
 # Hardware review before ordering

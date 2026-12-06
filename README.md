@@ -41,3 +41,11 @@ CI (`.github/workflows/ci.yml`) runs on pull requests and on `main`, in three jo
 
 Actions, ruff and the KiCad image are pinned to exact versions. Dependabot raises monthly pull requests for new
 actions and ruff releases; the KiCad image is bumped by hand (the tests job's `image` and its apt cache key).
+
+## License
+
+Copyright (C) 2026 simonsben
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version. It is distributed WITHOUT ANY WARRANTY; see [LICENSE](LICENSE) for the full terms.
