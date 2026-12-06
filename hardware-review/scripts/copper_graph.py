@@ -87,22 +87,22 @@ def build(board: BOARD, net: str, with_pours: bool = False) -> NetGraph:
     vias = [item for item in board.GetTracks() if item.GetNetname() == net and item.GetClass() == "PCB_VIA"]
     ends: dict[Node, tuple[VECTOR2I, int]] = {}
     for track in tracks:
-        layer = track.GetLayer()
-        start = ("end", track.GetStart().x, track.GetStart().y, layer)
-        end = ("end", track.GetEnd().x, track.GetEnd().y, layer)
-        ends[start], ends[end] = (track.GetStart(), layer), (track.GetEnd(), layer)
-        graph.connect(start, end, Step("track", ToMM(track.GetLength()), track, layer_name(layer)))
+        for position in (track.GetStart(), track.GetEnd()):
+            ends[("end", position.x, position.y, track.GetLayer())] = (position, track.GetLayer())
         graph.total_track_length += ToMM(track.GetLength())
-    # A track end that lands part-way along another track (a T-junction) joins both of that track's ends.
+    # A track end that lands part-way along another track (a T-junction) splits that track there, so a path along it
+    # passes through the junction and a branch is measured from where it leaves. Arcs are split in proportion to the
+    # straight-line distance from their start.
     for track in tracks:
-        for end, (position, layer) in ends.items():
-            if layer != track.GetLayer() or position in (track.GetStart(), track.GetEnd()) \
-                    or not track.HitTest(position):
-                continue
-            for node, other in ((("end", track.GetStart().x, track.GetStart().y, layer), track.GetStart()),
-                                (("end", track.GetEnd().x, track.GetEnd().y, layer), track.GetEnd())):
-                graph.connect(end, node, Step("track", ToMM(int((other - position).EuclideanNorm())), track,
-                                              layer_name(layer)))
+        layer, start, end = track.GetLayer(), track.GetStart(), track.GetEnd()
+        chord = (end - start).EuclideanNorm()
+        junctions = sorted(((position - start).EuclideanNorm(), node) for node, (position, end_layer) in ends.items()
+                           if end_layer == layer and position not in (start, end) and track.HitTest(position))
+        stops = [(0.0, ("end", start.x, start.y, layer)), *junctions, (chord, ("end", end.x, end.y, layer))]
+        scale = ToMM(track.GetLength()) / chord if chord else 0.0
+        for (here, first), (there, second) in zip(stops, stops[1:]):
+            length = (there - here) * scale if junctions else ToMM(track.GetLength())
+            graph.connect(first, second, Step("track", length, track, layer_name(layer)))
     copper = list(board.GetEnabledLayers().CuStack())
     for via in vias:
         on = [layer for layer in copper if via.IsOnLayer(layer)]

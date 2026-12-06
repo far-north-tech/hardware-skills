@@ -19,14 +19,14 @@ from argparse import ArgumentParser
 from collections import defaultdict
 from os import environ
 from pathlib import Path
-from re import compile as regex, findall
+from re import compile as regex, findall, split
 from shutil import which
 from subprocess import run
 from tempfile import TemporaryDirectory
 
 from pcbnew import BOARD, FOOTPRINT, LoadBoard, ToMM
 
-from copper_graph import build, pad_name
+from copper_graph import build
 
 KICAD_CLI = environ.get("KICAD_CLI", "kicad-cli")
 PART_NUMBER_FIELDS = ("LCSC", "LCSC Part #", "LCSC Part", "JLCPCB Part #", "MPN", "Manufacturer Part Number")
@@ -52,7 +52,8 @@ def schematic_pins(board_path: Path) -> Pins:
             capture_output=True)
         text = netlist.read_text() if netlist.exists() else ""
     pins: Pins = {}
-    for node in findall(r"\(node\b[^\n]*(?:\n\s+\([^\n]*)*", text):
+    # One field per line (as KiCad 10 writes it) or one node per line: split at each node either way.
+    for node in split(r"\(node\b", text)[1:]:
         fields = dict(findall(r'\((ref|pin|pinfunction|pintype) "([^"]*)"\)', node))
         if "ref" in fields and "pin" in fields:
             pins[(fields["ref"], fields["pin"])] = (fields.get("pinfunction", ""), fields.get("pintype", ""))
@@ -101,8 +102,8 @@ def write_nets(board: BOARD, output: Path) -> None:
             tracks[item.GetNetname()].append(item)
     for zone in board.Zones():
         if not zone.GetIsRuleArea():
-            zones[zone.GetNetname()].append(f"{','.join(board.GetLayerName(layer) for layer in zone.GetLayerSet().Seq())}"
-                                            f" priority {zone.GetAssignedPriority()}")
+            layers = ",".join(board.GetLayerName(layer) for layer in zone.GetLayerSet().Seq())
+            zones[zone.GetNetname()].append(f"{layers} priority {zone.GetAssignedPriority()}")
     lines = []
     for net in sorted(set(pads) | set(tracks), key=lambda name: (name.startswith("unconnected"), name)):
         if not net:

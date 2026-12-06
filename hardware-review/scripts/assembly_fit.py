@@ -9,10 +9,10 @@ many LEDs and diodes cathode = 2). Settle each one from the part's polarity mark
 
     run.sh assembly_fit.py <board.kicad_pcb> <cpl.csv> <footprint folder> [--easyeda2kicad PATH]
 
-The footprint folder holds JLCPCB's footprints by LCSC number, as easyeda2kicad writes them: <LCSC>/lib.pretty/*.kicad_mod
-(with <LCSC>/lib.kicad_sym for pin names) or <LCSC>.pretty/*.kicad_mod. With --easyeda2kicad, missing parts are
-fetched into it (only the LCSC numbers leave the machine). Parts that cannot be checked are listed, never skipped
-silently. Exit code 1 if a pad does not land.
+The footprint folder holds JLCPCB's footprints by LCSC number, as easyeda2kicad writes them:
+<LCSC>/lib.pretty/*.kicad_mod (with <LCSC>/lib.kicad_sym for pin names) or <LCSC>.pretty/*.kicad_mod. With
+--easyeda2kicad, missing parts are fetched into it (only the LCSC numbers leave the machine). Parts that cannot be
+checked are listed, never skipped silently. Exit code 1 if a pad does not land.
 """
 
 from argparse import ArgumentParser
@@ -129,8 +129,8 @@ def main() -> None:
         for pad in our_pads:
             if pad.GetAttribute() == PAD_ATTRIB_NPTH or not pad.GetNumber():
                 continue
-            if not any(pad.HitTest(other.GetPosition(), nanometres(CENTRE_TOLERANCE)) or other.HitTest(pad.GetPosition())
-                       for other in their_pads):
+            if not any(pad.HitTest(other.GetPosition(), nanometres(CENTRE_TOLERANCE))
+                       or other.HitTest(pad.GetPosition()) for other in their_pads):
                 problems.append(f"{reference}: our pad {pad.GetNumber()} ({pad.GetNetname()}) has no JLCPCB pad on it")
         names = symbol_pins(part, arguments.footprints)
         mapping = ", ".join(f"{names.get(number, number)}={'/'.join(sorted(nets))}" for number, nets in

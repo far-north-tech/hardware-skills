@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Claude Code in CI: no updates, no telemetry.
+  DISABLE_AUTOUPDATER: "1"
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Ruff
+        run: pipx run ruff check .
+      - name: ShellCheck
+        run: shellcheck hardware-review/scripts/run.sh tests/run.sh
+
+  install:
+    name: Skill and plugin files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Skill files
+        run: python -m unittest -v tests/test_skill_files.py
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code
+      - name: Validate the marketplace
+        run: claude plugin validate . --strict
+      - name: Install the plugin from the checkout
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME"
+          claude plugin marketplace add "$GITHUB_WORKSPACE"
+          claude plugin install hardware-review@hardware-review-skill
+          skill="$(find "$HOME/.claude/plugins" -path '*/hardware-review/SKILL.md' -print -quit)"
+          test -n "$skill" || { echo "SKILL.md was not installed"; exit 1; }
+          folder="$(dirname "$skill")"
+          for file in references/review.md references/audit.md references/production.md \
+              references/reviews-file.md references/jlcpcb.md scripts/preflight.py scripts/board_facts.py \
+              scripts/layout.py scripts/copper_graph.py scripts/assembly_fit.py; do
+            test -f "$folder/$file" || { echo "$file was not installed"; exit 1; }
+          done
+          test -x "$folder/scripts/run.sh" || { echo "run.sh was not installed executable"; exit 1; }
+          echo "installed at $folder"
+
+  tests:
+    name: Tests (KiCad ${{ matrix.kicad }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kicad: ["10.0"]
+    container:
+      image: kicad/kicad:${{ matrix.kicad }}
+      options: --user root
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools the tests use
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends poppler-utils
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Tests
+        run: tests/run.sh -v

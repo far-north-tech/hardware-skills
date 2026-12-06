@@ -229,7 +229,8 @@ def check_assembly_files(board: BOARD, bom_path: Path | None, cpl_path: Path | N
     fitted = {reference for reference, footprint in footprints.items()
               if not (footprint.IsDNP() or footprint.IsExcludedFromBOM() or footprint.IsExcludedFromPosFiles())}
     left_out = sorted(set(footprints) - fitted)
-    report("INFO", "Not assembled", f"{len(left_out)} footprint(s): confirm each is on purpose", [", ".join(left_out)])
+    report("INFO", "Not assembled", f"{len(left_out)} footprint(s): confirm each is on purpose",
+           [", ".join(left_out)] if left_out else None)
     bom_parts: dict[str, str] = {}
     if bom_path:
         with bom_path.open(newline="", encoding="utf-8-sig") as bom_file:
@@ -289,7 +290,8 @@ def check_catalogue(bom_parts: dict[str, str], footprints: dict, database: Path)
             missing.append(f"{part or 'no number'}: {', '.join(references)}")
             continue
         value = footprints[references[0]].GetValue() if references[0] in footprints else "?"
-        details.append((row[1], f"{part} {row[0]}, stock {row[1]} on {row[5]}, needs {len(references)} a board | board: "
+        details.append((row[1], f"{part} {row[0]}, stock {row[1]} on {row[5]}, needs {len(references)} a board | "
+                        "board: "
                         f"{value}, {','.join(references[:4])}{'...' if len(references) > 4 else ''} | catalogue: "
                         f"{row[2]}, {row[3]}, {row[4]}"))
     print("[INFO] Parts catalogue (least stock first; compare value, package and rating on every line):")

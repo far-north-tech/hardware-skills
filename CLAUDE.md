@@ -12,6 +12,15 @@ levels (check, review, audit) plus a production-file check.
   images), `copper_graph.py` (a net's copper as a graph, for the two before), `assembly_fit.py` (placement file
   against JLCPCB's footprints).
   Python style: full-word names, type hints, `from X import Y` imports.
+- `.claude-plugin/marketplace.json`: makes the repo a plugin marketplace, so the skill installs straight from GitHub
+  (`claude plugin marketplace add simonsben/hardware-review-skill`). Only tracked files are installed, and with
+  their git modes: `run.sh` must stay committed executable.
+- `tests/`: unittest tests of the scripts, run with `tests/run.sh` (KiCad's Python). They build small invented boards
+  with pcbnew (`tests/boards.py`), never real ones. `tests/test_skill_files.py` checks the installed files (frontmatter,
+  references and scripts named and present, marketplace entry, no board data tracked) with plain Python.
+- `.github/workflows/ci.yml`: ruff and shellcheck, the skill-file tests, `claude plugin validate` and an install from
+  the checkout, and the tests in the `kicad/kicad:10.0` container. KiCad 10 is required (preflight uses its
+  `kicad-cli` options and via properties).
 
 ## Keep board data out of this repo
 
