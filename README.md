@@ -30,5 +30,14 @@ Needs KiCad 10 (its Python with `pcbnew`, and `kicad-cli`), `pdftoppm` for layer
 `tests/run.sh` runs the tests with KiCad's Python (found as `scripts/run.sh` finds it; set `KICAD_PYTHON` to choose).
 They build small invented boards with `pcbnew`, so they need no board files; the `kicad-cli` and `pdftoppm` tests are
 skipped when those are missing. `tests/test_skill_files.py` needs only Python and checks the files people install:
-`python3 -m unittest tests/test_skill_files.py`. CI (`.github/workflows/ci.yml`) runs both on KiCad 10, plus `ruff`,
-`shellcheck` and `claude plugin validate`.
+`python3 -m unittest tests/test_skill_files.py`.
+
+CI (`.github/workflows/ci.yml`) runs on pull requests and on `main`, in three jobs:
+
+- **Lint**: `ruff` (pinned in `requirements-lint.txt`) and `shellcheck`.
+- **Skill and plugin files**: `tests/test_skill_files.py`, `claude plugin validate . --strict`, and an install of the
+  plugin from the checkout, checking the files arrive and `run.sh` stays executable.
+- **Tests**: the whole suite in the `kicad/kicad:10.0.8` image.
+
+Actions, ruff and the KiCad image are pinned to exact versions. Dependabot raises monthly pull requests for new
+actions and ruff releases; the KiCad image is bumped by hand, in the workflow's `kicad` matrix.

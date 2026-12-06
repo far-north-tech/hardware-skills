@@ -20,9 +20,10 @@ levels (check, review, audit) plus a production-file check.
   references and scripts named and present, marketplace entry, no board data tracked) with plain Python.
 - `.github/workflows/ci.yml`: ruff and shellcheck, the skill-file tests, `claude plugin validate` and an install from
   the checkout, and the tests in the `kicad/kicad:10.0.8` container. Caches pip (ruff pinned in
-  `requirements-lint.txt`), npm and apt downloads; the KiCad image is pulled each run.
-  The repository uses SHA-256 object names: `actions/checkout` must be v6.0.3 or later. KiCad 10 is required (preflight uses its
-  `kicad-cli` options and via properties).
+  `requirements-lint.txt`), npm and apt downloads; the KiCad image is pulled each run. Actions, ruff and the image are
+  pinned to exact versions: Dependabot bumps actions and ruff, the image is bumped by hand (the `kicad` matrix).
+  The repository uses SHA-256 object names, so `actions/checkout` must be v6.0.3 or later. KiCad 10 is required
+  (preflight uses its `kicad-cli` options and via properties).
 
 ## Keep board data out of this repo
 
