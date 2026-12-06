@@ -1,0 +1,2 @@
+# Lint tools for CI (.github/workflows/ci.yml); pinned so the pip cache is keyed on this file.
+ruff==0.17.6
