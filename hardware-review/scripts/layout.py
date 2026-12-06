@@ -88,8 +88,10 @@ def path(board: BOARD, net: str, start_name: str, end_name: str) -> None:
     while index < len(steps):
         step = steps[index]
         if step.kind == "track":
+            # The stretch travelled, which is part of the track when a branch joins it part-way.
             track = step.item
-            print(f"  track {step.layer} {point(track.GetStart())} to {point(track.GetEnd())} width "
+            here, there = (VECTOR2I(node[1], node[2]) for node in nodes[index:index + 2])
+            print(f"  track {step.layer} {point(here)} to {point(there)} width "
                   f"{ToMM(track.GetWidth()):.3f} length {step.length:.2f}")
             if narrowest is None or track.GetWidth() < narrowest.GetWidth():
                 narrowest = track

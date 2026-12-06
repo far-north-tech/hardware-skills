@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "B", "UP"]
+# zip() over a list and its own tail is meant to stop at the shorter one.
+ignore = ["B905"]
