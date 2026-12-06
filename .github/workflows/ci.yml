@@ -23,18 +23,8 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      # The repository uses SHA-256 object names, which actions/checkout cannot fetch: check out with git, by ref.
-      - name: Check out
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git init --quiet --object-format=sha256 .
-          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
-          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 --wrap=0)"
-          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --quiet --no-tags --depth=1 origin "$GITHUB_REF"
-          git checkout --quiet FETCH_HEAD
-          git log --oneline -1
+      # v6.0.3 or later: earlier versions cannot check out a SHA-256 repository like this one.
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -51,18 +41,8 @@ jobs:
     name: Skill and plugin files
     runs-on: ubuntu-latest
     steps:
-      # The repository uses SHA-256 object names, which actions/checkout cannot fetch: check out with git, by ref.
-      - name: Check out
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git init --quiet --object-format=sha256 .
-          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
-          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 --wrap=0)"
-          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --quiet --no-tags --depth=1 origin "$GITHUB_REF"
-          git checkout --quiet FETCH_HEAD
-          git log --oneline -1
+      # v6.0.3 or later: earlier versions cannot check out a SHA-256 repository like this one.
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
@@ -115,18 +95,8 @@ jobs:
       PYTHONDONTWRITEBYTECODE: "1"
       DEBIAN_FRONTEND: noninteractive
     steps:
-      # The repository uses SHA-256 object names, which actions/checkout cannot fetch: check out with git, by ref.
-      - name: Check out
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git init --quiet --object-format=sha256 .
-          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
-          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 --wrap=0)"
-          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --quiet --no-tags --depth=1 origin "$GITHUB_REF"
-          git checkout --quiet FETCH_HEAD
-          git log --oneline -1
+      # v6.0.3 or later: earlier versions cannot check out a SHA-256 repository like this one.
+      - uses: actions/checkout@v7
       # The image deletes downloaded packages after each install; keep them, with the package lists, for the cache.
       - name: Keep apt downloads
         run: rm -f /etc/apt/apt.conf.d/docker-clean
@@ -145,5 +115,7 @@ jobs:
           # From the cache when it holds them; otherwise, or when its lists are stale, fetch fresh.
           apt-get install --yes --no-install-recommends poppler-utils \
             || { apt-get update && apt-get install --yes --no-install-recommends poppler-utils; }
+          # The tests run git as root in a checkout the runner's user owns.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Tests
         run: tests/run.sh -v
