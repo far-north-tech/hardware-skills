@@ -83,14 +83,10 @@ jobs:
           echo "installed at $folder"
 
   tests:
-    name: Tests (KiCad ${{ matrix.kicad }})
+    name: Tests (KiCad)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        kicad: ["10.0.8"]
     container:
-      image: kicad/kicad:${{ matrix.kicad }}
+      image: kicad/kicad:10.0.8
       options: --user root
     env:
       PYTHONDONTWRITEBYTECODE: "1"
@@ -109,8 +105,8 @@ jobs:
           path: |
             /var/cache/apt/archives/*.deb
             /var/lib/apt/lists
-          key: apt-kicad-${{ matrix.kicad }}-${{ steps.week.outputs.week }}
-          restore-keys: apt-kicad-${{ matrix.kicad }}-
+          key: apt-kicad-10.0.8-${{ steps.week.outputs.week }}
+          restore-keys: apt-kicad-10.0.8-
       - name: Tools the tests use
         run: |
           # From the cache when it holds them; otherwise, or when its lists are stale, fetch fresh.

@@ -40,4 +40,4 @@ CI (`.github/workflows/ci.yml`) runs on pull requests and on `main`, in three jo
 - **Tests**: the whole suite in the `kicad/kicad:10.0.8` image.
 
 Actions, ruff and the KiCad image are pinned to exact versions. Dependabot raises monthly pull requests for new
-actions and ruff releases; the KiCad image is bumped by hand, in the workflow's `kicad` matrix.
+actions and ruff releases; the KiCad image is bumped by hand (the tests job's `image` and its apt cache key).

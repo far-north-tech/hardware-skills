@@ -21,7 +21,8 @@ levels (check, review, audit) plus a production-file check.
 - `.github/workflows/ci.yml`: ruff and shellcheck, the skill-file tests, `claude plugin validate` and an install from
   the checkout, and the tests in the `kicad/kicad:10.0.8` container. Caches pip (ruff pinned in
   `requirements-lint.txt`), npm and apt downloads; the KiCad image is pulled each run. Actions, ruff and the image are
-  pinned to exact versions: Dependabot bumps actions and ruff, the image is bumped by hand (the `kicad` matrix).
+  pinned to exact versions: Dependabot bumps actions and ruff; the image is bumped by hand, in the
+  tests job's `image` and its apt cache key.
   The repository uses SHA-256 object names, so `actions/checkout` must be v6.0.3 or later. KiCad 10 is required
   (preflight uses its `kicad-cli` options and via properties).
 
