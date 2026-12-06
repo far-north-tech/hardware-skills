@@ -92,6 +92,14 @@ class RepositoryTest(TestCase):
         self.assertEqual([path for path in paths if fullmatch(forbidden, path)], [])
 
 
+class LicenseTest(TestCase):
+    def test_license_is_stated_the_same_everywhere(self) -> None:
+        self.assertIn("GNU GENERAL PUBLIC LICENSE", (REPOSITORY / "LICENSE").read_text()[:200])
+        marketplace = loads((REPOSITORY / ".claude-plugin" / "marketplace.json").read_text())
+        self.assertEqual(frontmatter((SKILL / "SKILL.md").read_text()).get("license"), "GPL-3.0-or-later")
+        self.assertEqual([plugin.get("license") for plugin in marketplace["plugins"]], ["GPL-3.0-or-later"])
+
+
 class MarketplaceTest(TestCase):
     def setUp(self) -> None:
         self.marketplace = loads((REPOSITORY / ".claude-plugin" / "marketplace.json").read_text())
