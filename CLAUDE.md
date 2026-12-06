@@ -19,7 +19,8 @@ levels (check, review, audit) plus a production-file check.
   with pcbnew (`tests/boards.py`), never real ones. `tests/test_skill_files.py` checks the installed files (frontmatter,
   references and scripts named and present, marketplace entry, no board data tracked) with plain Python.
 - `.github/workflows/ci.yml`: ruff and shellcheck, the skill-file tests, `claude plugin validate` and an install from
-  the checkout, and the tests in the `kicad/kicad:10.0` container. KiCad 10 is required (preflight uses its
+  the checkout, and the tests in the `kicad/kicad:10.0` container. Caches pip (ruff pinned in
+  `requirements-lint.txt`), npm and apt downloads; the KiCad image is pulled each run. KiCad 10 is required (preflight uses its
   `kicad-cli` options and via properties).
 
 ## Keep board data out of this repo

@@ -27,8 +27,12 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lint.txt
       - name: Ruff
-        run: pipx run ruff check .
+        run: |
+          pip install --requirement requirements-lint.txt
+          ruff check .
       - name: ShellCheck
         run: shellcheck hardware-review/scripts/run.sh tests/run.sh
 
@@ -45,6 +49,15 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
+      - name: Week of the year
+        id: week
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      # npm's download cache: a new key each week, so the latest Claude Code is still the one validated.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-claude-code-${{ runner.os }}-${{ steps.week.outputs.week }}
+          restore-keys: npm-claude-code-${{ runner.os }}-
       - name: Install Claude Code
         run: npm install --global @anthropic-ai/claude-code
       - name: Validate the marketplace
@@ -78,12 +91,27 @@ jobs:
       options: --user root
     env:
       PYTHONDONTWRITEBYTECODE: "1"
+      DEBIAN_FRONTEND: noninteractive
     steps:
       - uses: actions/checkout@v5
+      # The image deletes downloaded packages after each install; keep them, with the package lists, for the cache.
+      - name: Keep apt downloads
+        run: rm -f /etc/apt/apt.conf.d/docker-clean
+      - name: Week of the year
+        id: week
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /var/cache/apt/archives/*.deb
+            /var/lib/apt/lists
+          key: apt-kicad-${{ matrix.kicad }}-${{ steps.week.outputs.week }}
+          restore-keys: apt-kicad-${{ matrix.kicad }}-
       - name: Tools the tests use
         run: |
-          apt-get update
-          apt-get install --yes --no-install-recommends poppler-utils
+          # From the cache when it holds them; otherwise, or when its lists are stale, fetch fresh.
+          apt-get install --yes --no-install-recommends poppler-utils \
+            || { apt-get update && apt-get install --yes --no-install-recommends poppler-utils; }
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Tests
         run: tests/run.sh -v
