@@ -25,6 +25,58 @@ in a session). Or, from a clone, link the skill folder: `ln -s "$PWD/hardware-re
 Needs KiCad 10 (its Python with `pcbnew`, and `kicad-cli`), `pdftoppm` for layer images, and optionally
 `easyeda2kicad` (to fetch JLCPCB's footprints) and a local JLCPCB parts database.
 
+## Evaluation
+
+The skill was refined over two rounds of evals, built with Anthropic's `skill-creator`. Each round runs every test case
+twice, once with the skill and once without it (the same model and prompt, left to its own methods), and grades both
+against the case's graders: a checklist of the faults that must be found, the false alarms that must not be raised and
+what the report must say. Suggested changes from each round went into the skill before the next.
+
+### Test cases
+
+Each case is a real KiCad project at a known revision, with known faults. The boards are the author's own and are not
+published, so the cases cannot be rerun from this repository.
+
+| Case | Level | What it checks |
+| :--- | :--- | :--- |
+| Vias in pads | check | Order files match the board and DRC is clean, but vias sit inside soldered pads, which DRC does not report. |
+| Stale order files | check | The Gerbers and drill files are from the revision before the board, and their file dates do not show it. |
+| Sense and pairs | review | A current-sense amplifier without a Kelvin connection, a USB pair out of length match and on different layers, and a high-current path on narrow track with single vias. |
+| Clean board | review | A board that was built and passed bring-up: the review must find nothing to fix and say it is ready to order. |
+| First order | audit | Faults only a datasheet audit finds (crystal and load capacitors that do not suit the IC, a floating strap pin, a supply that starts near its undervoltage limit), with an earlier "final review" in the design notes that passed one of them. |
+| Production files | production | The fab's returned CAM files: same files, order parameters, drills and added tooling holes; the verdict is approve. |
+
+Every case also checks that the project is left unchanged and that the report says what was and was not checked.
+
+### Results
+
+| Round | Cases | With the skill | Without | Difference |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | 3 | 17/17 graders (100 %) | 10/17 (59 %) | +41 points |
+| 2 | 6 | 34/34 (100 %) | 25/34 (73 %) | +27 points |
+
+By case in round 2, with the skill against without: vias in pads 5/5 against 3/5, sense and pairs 6/6 against 4/6,
+clean board 5/5 against 4/5, first order 6/6 against 2/6, stale order files and production files 6/6 against 6/6.
+
+The skill costs more. In round 2 a run with it used 152k tokens on average against 129k without (+18 %), and took
+430 s against 395 s (+9 %).
+
+### Limits
+
+- **Few runs.** One run per case and configuration, so one good or bad run moves a figure by several points, and
+  there is no measure of run-to-run spread.
+- **Few cases.** Six cases from a small number of boards, all for JLCPCB, all written by the skill's author. They show
+  the skill finds these faults, not that it finds every fault.
+- **Self-graded.** The session that ran the cases also graded them, against written graders, not independent graders.
+- **Graders changed.** One round-1 grader was replaced after the run, because the board revision did not have the
+  fault it was written for. Round 2 added cases, so its overall figure is not comparable with round 1's; on the
+  three cases both rounds share, the skill passed 17/17 both times and the runs without it 10/17 then 9/17.
+- **Not discriminating yet.** The stale-order-files and production cases pass without the skill too: the model found
+  those faults on its own, partly with the project's own scripts. They show the skill does no harm there, not that it
+  helps.
+- **A tool unavailable.** In one round-2 run JLCPCB's footprint service refused requests, so the placement check
+  against JLCPCB's footprints could not run; the report said so.
+
 ## Tests
 
 `tests/run.sh` runs the tests with KiCad's Python (found as `scripts/run.sh` finds it; set `KICAD_PYTHON` to choose).
