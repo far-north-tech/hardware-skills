@@ -15,11 +15,11 @@ at one of three levels, plus a check of the fab's returned CAM files:
 As a Claude Code plugin, straight from this repository:
 
 ```sh
-claude plugin marketplace add simonsben/hardware-review-skill
+claude plugin marketplace add far-north-tech/hardware-review-skill
 claude plugin install hardware-review@hardware-review-skill
 ```
 
-(or `/plugin marketplace add simonsben/hardware-review-skill` and `/plugin install hardware-review@hardware-review-skill`
+(or `/plugin marketplace add far-north-tech/hardware-review-skill` and `/plugin install hardware-review@hardware-review-skill`
 in a session). Or, from a clone, link the skill folder: `ln -s "$PWD/hardware-review" ~/.claude/skills/hardware-review`.
 
 Needs KiCad 10 (its Python with `pcbnew`, and `kicad-cli`), `pdftoppm` for layer images, and optionally
@@ -91,8 +91,12 @@ CI (`.github/workflows/ci.yml`) runs on pull requests and on `main`, in three jo
   plugin from the checkout, checking the files arrive and `run.sh` stays executable.
 - **Tests**: the whole suite in the `kicad/kicad:10.0.8` image.
 
-Actions, ruff and the KiCad image are pinned to exact versions. Dependabot raises monthly pull requests for new
+Actions are pinned to commit hashes (release in a comment), ruff and the KiCad image to exact versions. Dependabot raises monthly pull requests for new
 actions and ruff releases; the KiCad image is bumped by hand (the tests job's `image` and its apt cache key).
+
+## Security
+
+Report a security problem privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

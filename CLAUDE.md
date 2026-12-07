@@ -13,17 +13,18 @@ levels (check, review, audit) plus a production-file check.
   against JLCPCB's footprints).
   Python style: full-word names, type hints, `from X import Y` imports.
 - `.claude-plugin/marketplace.json`: makes the repo a plugin marketplace, so the skill installs straight from GitHub
-  (`claude plugin marketplace add simonsben/hardware-review-skill`). Only tracked files are installed, and with
+  (`claude plugin marketplace add far-north-tech/hardware-review-skill`). Only tracked files are installed, and with
   their git modes: `run.sh` must stay committed executable.
 - `tests/`: unittest tests of the scripts, run with `tests/run.sh` (KiCad's Python). They build small invented boards
   with pcbnew (`tests/boards.py`), never real ones. `tests/test_skill_files.py` checks the installed files (frontmatter,
   references and scripts named and present, marketplace entry, no board data tracked) with plain Python.
 - `.github/workflows/ci.yml`: ruff and shellcheck, the skill-file tests, `claude plugin validate` and an install from
   the checkout, and the tests in the `kicad/kicad:10.0.8` container. Caches pip (ruff pinned in
-  `requirements-lint.txt`), npm and apt downloads; the KiCad image is pulled each run. Actions, ruff and the image are
-  pinned to exact versions: Dependabot bumps actions and ruff; the image is bumped by hand, in the
+  `requirements-lint.txt`), npm and apt downloads; the KiCad image is pulled each run. Actions are pinned to commit
+  hashes (release in a comment; the repo requires it), ruff and the image to exact versions: Dependabot bumps actions and ruff; the image is bumped by hand, in the
   tests job's `image` and its apt cache key.
-  The repository uses SHA-256 object names, so `actions/checkout` must be v6.0.3 or later. KiCad 10 is required
+  The repository uses SHA-256 object names, so `actions/checkout` must be v6.0.3 or later.
+  Checkout runs with `persist-credentials: false`: no step pushes. KiCad 10 is required
   (preflight uses its `kicad-cli` options and via properties).
 
 ## Keep board data out of this repo

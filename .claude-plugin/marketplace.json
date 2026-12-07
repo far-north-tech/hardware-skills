@@ -2,7 +2,7 @@
   "name": "hardware-review-skill",
   "description": "A pre-order review of KiCad boards for JLCPCB, as a Claude Code skill.",
   "owner": {
-    "name": "simonsben"
+    "name": "far-north-tech"
   },
   "plugins": [
     {
