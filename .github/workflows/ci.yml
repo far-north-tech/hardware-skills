@@ -74,7 +74,7 @@ jobs:
           export HOME="$RUNNER_TEMP/home"
           mkdir -p "$HOME"
           claude plugin marketplace add "$GITHUB_WORKSPACE"
-          claude plugin install hardware-review@hardware-review-skill
+          claude plugin install hardware-review@hardware-skills
           skill="$(find "$HOME/.claude/plugins" -path '*/hardware-review/SKILL.md' -print -quit)"
           test -n "$skill" || { echo "SKILL.md was not installed"; exit 1; }
           folder="$(dirname "$skill")"

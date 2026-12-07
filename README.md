@@ -24,7 +24,7 @@ claude plugin install hardware-review@far-north-tech
 session). `claude plugin marketplace update far-north-tech` fetches the latest list.
 
 This repository is a marketplace of its own too, for installing from a clone (for example, to try a change):
-`claude plugin marketplace add "$PWD"` then `claude plugin install hardware-review@hardware-review-skill`. Or link the
+`claude plugin marketplace add "$PWD"` then `claude plugin install hardware-review@hardware-skills`. Or link the
 skill folder: `ln -s "$PWD/hardware-review" ~/.claude/skills/hardware-review`.
 
 Needs KiCad 10 (its Python with `pcbnew`, and `kicad-cli`), `pdftoppm` for layer images, and optionally
