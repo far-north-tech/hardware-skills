@@ -13,14 +13,14 @@ at one of three levels, plus a check of the fab's returned CAM files:
 ## Install
 
 As a Claude Code plugin, from far-north-tech's plugin marketplace
-([far-north-tech/claude-plugins](https://github.com/far-north-tech/claude-plugins)):
+([far-north-tech/plugin-marketplace](https://github.com/far-north-tech/plugin-marketplace)):
 
 ```sh
-claude plugin marketplace add far-north-tech/claude-plugins
+claude plugin marketplace add far-north-tech/plugin-marketplace
 claude plugin install hardware-review@far-north-tech
 ```
 
-(or `/plugin marketplace add far-north-tech/claude-plugins` and `/plugin install hardware-review@far-north-tech` in a
+(or `/plugin marketplace add far-north-tech/plugin-marketplace` and `/plugin install hardware-review@far-north-tech` in a
 session). `claude plugin marketplace update far-north-tech` fetches the latest list.
 
 To try a change from a clone, load it for one session with `claude --plugin-dir "$PWD"`, or link the skill folder:
