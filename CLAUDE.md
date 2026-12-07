@@ -13,7 +13,7 @@ levels (check, review, audit) plus a production-file check.
   against JLCPCB's footprints).
   Python style: full-word names, type hints, `from X import Y` imports.
 - `.claude-plugin/plugin.json`: the plugin's manifest (name, description, license, keywords, `skills`). Users install
-  it from the organization's marketplace, `far-north-tech/claude-plugins` (`hardware-review@far-north-tech`), whose
+  it from the organization's marketplace, `far-north-tech/plugin-marketplace` (`hardware-review@far-north-tech`), whose
   entry only names this repo; this repo is not a marketplace itself. No `version`: installs follow the default
   branch's latest commit.
   Only tracked files are installed, and with their git modes: `run.sh` must stay committed executable.

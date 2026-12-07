@@ -106,7 +106,7 @@ class PluginTest(TestCase):
 
     def test_manifest_points_at_the_skill(self) -> None:
         marketplace = REPOSITORY / ".claude-plugin" / "marketplace.json"
-        self.assertFalse(marketplace.exists(), "far-north-tech/claude-plugins is the marketplace")
+        self.assertFalse(marketplace.exists(), "far-north-tech/plugin-marketplace is the marketplace")
         self.assertEqual(self.manifest["name"], SKILL.name)
         self.assertTrue(self.manifest.get("description"))
         self.assertNotIn("version", self.manifest, "with a version, installs only update when it is bumped")
@@ -116,5 +116,5 @@ class PluginTest(TestCase):
 
     def test_readme_install_commands_match(self) -> None:
         readme = (REPOSITORY / "README.md").read_text()
-        self.assertIn("plugin marketplace add far-north-tech/claude-plugins", readme)
+        self.assertIn("plugin marketplace add far-north-tech/plugin-marketplace", readme)
         self.assertIn(f"plugin install {self.manifest['name']}@far-north-tech", readme)

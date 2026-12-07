@@ -71,7 +71,7 @@ jobs:
       # latest commit, and CLAUDE.md at the root is this repo's, not the plugin's.
       - name: Validate the plugin
         run: claude plugin validate .
-      # Users install from far-north-tech/claude-plugins; here a throwaway marketplace serves the committed files.
+      # Users install from far-north-tech/plugin-marketplace; here a throwaway marketplace serves the committed files.
       - name: Install the plugin from the checkout
         run: |
           export HOME="$RUNNER_TEMP/home"
