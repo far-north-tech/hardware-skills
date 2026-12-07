@@ -1,0 +1,12 @@
+{
+  "name": "hardware-review",
+  "description": "Review a KiCad PCB / PCBA and its JLCPCB order files before ordering: check, review or audit, plus a check of the fab's returned CAM files.",
+  "author": {
+    "name": "far-north-tech"
+  },
+  "homepage": "https://github.com/far-north-tech/hardware-skills",
+  "repository": "https://github.com/far-north-tech/hardware-skills",
+  "license": "GPL-3.0-or-later",
+  "keywords": ["kicad", "pcb", "jlcpcb", "hardware", "review"],
+  "skills": ["./hardware-review"]
+}

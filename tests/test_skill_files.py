@@ -1,4 +1,4 @@
-"""The files people install: the skill folder, the plugin marketplace that serves it, and what the repo must not hold.
+"""The files people install: the skill folder, the plugin manifest that serves it, and what the repo must not hold.
 
 Standard library only, so it runs without KiCad.
 """
@@ -95,30 +95,26 @@ class RepositoryTest(TestCase):
 class LicenseTest(TestCase):
     def test_license_is_stated_the_same_everywhere(self) -> None:
         self.assertIn("GNU GENERAL PUBLIC LICENSE", (REPOSITORY / "LICENSE").read_text()[:200])
-        marketplace = loads((REPOSITORY / ".claude-plugin" / "marketplace.json").read_text())
+        manifest = loads((REPOSITORY / ".claude-plugin" / "plugin.json").read_text())
         self.assertEqual(frontmatter((SKILL / "SKILL.md").read_text()).get("license"), "GPL-3.0-or-later")
-        self.assertEqual([plugin.get("license") for plugin in marketplace["plugins"]], ["GPL-3.0-or-later"])
+        self.assertEqual(manifest.get("license"), "GPL-3.0-or-later")
 
 
-class MarketplaceTest(TestCase):
+class PluginTest(TestCase):
     def setUp(self) -> None:
-        self.marketplace = loads((REPOSITORY / ".claude-plugin" / "marketplace.json").read_text())
+        self.manifest = loads((REPOSITORY / ".claude-plugin" / "plugin.json").read_text())
 
-    def test_plugins_point_at_the_skill(self) -> None:
-        self.assertTrue(fullmatch(r"[a-z0-9][a-z0-9._-]*", self.marketplace["name"]))
-        self.assertTrue(self.marketplace["owner"]["name"])
-        plugins = self.marketplace["plugins"]
-        self.assertEqual([plugin["name"] for plugin in plugins], [SKILL.name])
-        for plugin in plugins:
-            root = REPOSITORY / plugin["source"]
-            self.assertTrue(root.is_dir(), plugin["source"])
-            self.assertTrue(plugin.get("description"))
-            for folder in plugin["skills"]:
-                self.assertTrue(folder.startswith("./"), folder)
-                self.assertTrue((root / folder / "SKILL.md").is_file(), folder)
+    def test_manifest_points_at_the_skill(self) -> None:
+        marketplace = REPOSITORY / ".claude-plugin" / "marketplace.json"
+        self.assertFalse(marketplace.exists(), "far-north-tech/claude-plugins is the marketplace")
+        self.assertEqual(self.manifest["name"], SKILL.name)
+        self.assertTrue(self.manifest.get("description"))
+        self.assertNotIn("version", self.manifest, "with a version, installs only update when it is bumped")
+        for folder in self.manifest["skills"]:
+            self.assertTrue(folder.startswith("./"), folder)
+            self.assertTrue((REPOSITORY / folder / "SKILL.md").is_file(), folder)
 
     def test_readme_install_commands_match(self) -> None:
         readme = (REPOSITORY / "README.md").read_text()
         self.assertIn("plugin marketplace add far-north-tech/claude-plugins", readme)
-        self.assertIn(f"plugin install {SKILL.name}@far-north-tech", readme)
-        self.assertIn(f"plugin install {SKILL.name}@{self.marketplace['name']}", readme)
+        self.assertIn(f"plugin install {self.manifest['name']}@far-north-tech", readme)

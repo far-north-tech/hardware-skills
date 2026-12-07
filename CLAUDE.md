@@ -12,14 +12,14 @@ levels (check, review, audit) plus a production-file check.
   images), `copper_graph.py` (a net's copper as a graph, for the two before), `assembly_fit.py` (placement file
   against JLCPCB's footprints).
   Python style: full-word names, type hints, `from X import Y` imports.
-- `.claude-plugin/marketplace.json`: makes the repo a plugin marketplace of its own (`hardware-skills`), used by
-  CI and to install from a clone. Users install from the organization's marketplace instead,
-  `far-north-tech/claude-plugins` (`hardware-review@far-north-tech`), whose entry points at this repo's default branch
-  and acts as the plugin's manifest: keep its `skills`, description, license and keywords in step with this file.
+- `.claude-plugin/plugin.json`: the plugin's manifest (name, description, license, keywords, `skills`). Users install
+  it from the organization's marketplace, `far-north-tech/claude-plugins` (`hardware-review@far-north-tech`), whose
+  entry only names this repo; this repo is not a marketplace itself. No `version`: installs follow the default
+  branch's latest commit.
   Only tracked files are installed, and with their git modes: `run.sh` must stay committed executable.
 - `tests/`: unittest tests of the scripts, run with `tests/run.sh` (KiCad's Python). They build small invented boards
   with pcbnew (`tests/boards.py`), never real ones. `tests/test_skill_files.py` checks the installed files (frontmatter,
-  references and scripts named and present, marketplace entry, no board data tracked) with plain Python.
+  references and scripts named and present, plugin manifest, no board data tracked) with plain Python.
 - `.github/workflows/ci.yml`: ruff and shellcheck, the skill-file tests, `claude plugin validate` and an install from
   the checkout, and the tests in the `kicad/kicad:10.0.8` container. Caches pip (ruff pinned in
   `requirements-lint.txt`), npm and apt downloads; the KiCad image is pulled each run. Actions, ruff and the image are
