@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 
 REPOSITORY = Path(__file__).resolve().parent.parent
-SCRIPTS = REPOSITORY / "hardware-review" / "scripts"
+SCRIPTS = REPOSITORY / "pcba-review" / "scripts"
 import_path.insert(0, str(SCRIPTS))
 import_path.insert(0, str(Path(__file__).resolve().parent))
 

@@ -1,6 +1,7 @@
-# Hardware review skill
+# Hardware skills
 
-A Claude Code skill that reviews a KiCad PCB / PCBA design and its JLCPCB order files before the board is ordered,
+Claude Code skills for hardware design, installed together as the `hardware-skills` plugin. So far there is one,
+`pcba-review`: it reviews a KiCad PCB / PCBA design and its JLCPCB order files before the board is ordered,
 at one of three levels, plus a check of the fab's returned CAM files:
 
 | Level | Question |
@@ -17,14 +18,14 @@ As a Claude Code plugin, from far-north-tech's plugin marketplace
 
 ```sh
 claude plugin marketplace add far-north-tech/plugin-marketplace
-claude plugin install hardware-review@far-north-tech
+claude plugin install hardware-skills@far-north-tech
 ```
 
-(or `/plugin marketplace add far-north-tech/plugin-marketplace` and `/plugin install hardware-review@far-north-tech` in a
+(or `/plugin marketplace add far-north-tech/plugin-marketplace` and `/plugin install hardware-skills@far-north-tech` in a
 session). `claude plugin marketplace update far-north-tech` fetches the latest list.
 
 To try a change from a clone, load it for one session with `claude --plugin-dir "$PWD"`, or link the skill folder:
-`ln -s "$PWD/hardware-review" ~/.claude/skills/hardware-review`.
+`ln -s "$PWD/pcba-review" ~/.claude/skills/pcba-review`.
 
 Needs KiCad 10 (its Python with `pcbnew`, and `kicad-cli`), `pdftoppm` for layer images, and optionally
 `easyeda2kicad` (to fetch JLCPCB's footprints) and a local JLCPCB parts database.
