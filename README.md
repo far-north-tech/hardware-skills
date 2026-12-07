@@ -23,9 +23,8 @@ claude plugin install hardware-review@far-north-tech
 (or `/plugin marketplace add far-north-tech/claude-plugins` and `/plugin install hardware-review@far-north-tech` in a
 session). `claude plugin marketplace update far-north-tech` fetches the latest list.
 
-This repository is a marketplace of its own too, for installing from a clone (for example, to try a change):
-`claude plugin marketplace add "$PWD"` then `claude plugin install hardware-review@hardware-skills`. Or link the
-skill folder: `ln -s "$PWD/hardware-review" ~/.claude/skills/hardware-review`.
+To try a change from a clone, load it for one session with `claude --plugin-dir "$PWD"`, or link the skill folder:
+`ln -s "$PWD/hardware-review" ~/.claude/skills/hardware-review`.
 
 Needs KiCad 10 (its Python with `pcbnew`, and `kicad-cli`), `pdftoppm` for layer images, and optionally
 `easyeda2kicad` (to fetch JLCPCB's footprints) and a local JLCPCB parts database.
@@ -92,8 +91,8 @@ skipped when those are missing. `tests/test_skill_files.py` needs only Python an
 CI (`.github/workflows/ci.yml`) runs on pull requests and on `main`, in three jobs:
 
 - **Lint**: `ruff` (pinned in `requirements-lint.txt`) and `shellcheck`.
-- **Skill and plugin files**: `tests/test_skill_files.py`, `claude plugin validate . --strict`, and an install of the
-  plugin from the checkout, checking the files arrive and `run.sh` stays executable.
+- **Skill and plugin files**: `tests/test_skill_files.py`, `claude plugin validate .`, and an install of the plugin
+  from the checkout, checking the files arrive and `run.sh` stays executable.
 - **Tests**: the whole suite in the `kicad/kicad:10.0.8` image.
 
 Actions, ruff and the KiCad image are pinned to exact versions. Dependabot raises monthly pull requests for new

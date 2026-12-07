@@ -67,14 +67,21 @@ jobs:
           restore-keys: npm-claude-code-${{ runner.os }}-
       - name: Install Claude Code
         run: npm install --global @anthropic-ai/claude-code
-      - name: Validate the marketplace
-        run: claude plugin validate . --strict
+      # Not --strict: it would fail on two warnings that are deliberate. There is no version, so installs follow the
+      # latest commit, and CLAUDE.md at the root is this repo's, not the plugin's.
+      - name: Validate the plugin
+        run: claude plugin validate .
+      # Users install from far-north-tech/claude-plugins; here a throwaway marketplace serves the committed files.
       - name: Install the plugin from the checkout
         run: |
           export HOME="$RUNNER_TEMP/home"
-          mkdir -p "$HOME"
-          claude plugin marketplace add "$GITHUB_WORKSPACE"
-          claude plugin install hardware-review@hardware-skills
+          marketplace="$RUNNER_TEMP/marketplace"
+          mkdir -p "$HOME" "$marketplace/.claude-plugin"
+          git archive --prefix=hardware-review/ HEAD | tar -x -C "$marketplace"
+          echo '{"name": "ci", "owner": {"name": "ci"}, "plugins": [{"name": "hardware-review", "source": "./hardware-review"}]}' \
+            > "$marketplace/.claude-plugin/marketplace.json"
+          claude plugin marketplace add "$marketplace"
+          claude plugin install hardware-review@ci
           skill="$(find "$HOME/.claude/plugins" -path '*/hardware-review/SKILL.md' -print -quit)"
           test -n "$skill" || { echo "SKILL.md was not installed"; exit 1; }
           folder="$(dirname "$skill")"
