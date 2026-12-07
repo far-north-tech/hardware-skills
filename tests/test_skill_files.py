@@ -119,5 +119,6 @@ class MarketplaceTest(TestCase):
 
     def test_readme_install_commands_match(self) -> None:
         readme = (REPOSITORY / "README.md").read_text()
+        self.assertIn("plugin marketplace add far-north-tech/claude-plugins", readme)
+        self.assertIn(f"plugin install {SKILL.name}@far-north-tech", readme)
         self.assertIn(f"plugin install {SKILL.name}@{self.marketplace['name']}", readme)
-        self.assertIn("plugin marketplace add", readme)
