@@ -25,10 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # v6.0.3 or later: earlier versions cannot check out a SHA-256 repository like this one.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
           cache: pip
@@ -45,22 +45,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # v6.0.3 or later: earlier versions cannot check out a SHA-256 repository like this one.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
       - name: Skill files
         run: python -m unittest -v tests/test_skill_files.py
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "24"
       - name: Week of the year
         id: week
         run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
       # npm's download cache: a new key each week, so the latest Claude Code is still the one validated.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@v6.1.0
         with:
           path: ~/.npm
           key: npm-claude-code-${{ runner.os }}-${{ steps.week.outputs.week }}
@@ -97,7 +97,7 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
     steps:
       # v6.0.3 or later: earlier versions cannot check out a SHA-256 repository like this one.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       # The image deletes downloaded packages after each install; keep them, with the package lists, for the cache.
@@ -106,7 +106,7 @@ jobs:
       - name: Week of the year
         id: week
         run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@v6.1.0
         with:
           path: |
             /var/cache/apt/archives/*.deb
