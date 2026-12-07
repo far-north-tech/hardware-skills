@@ -12,15 +12,20 @@ at one of three levels, plus a check of the fab's returned CAM files:
 
 ## Install
 
-As a Claude Code plugin, straight from this repository:
+As a Claude Code plugin, from far-north-tech's plugin marketplace
+([far-north-tech/claude-plugins](https://github.com/far-north-tech/claude-plugins)):
 
 ```sh
-claude plugin marketplace add far-north-tech/hardware-review-skill
-claude plugin install hardware-review@hardware-review-skill
+claude plugin marketplace add far-north-tech/claude-plugins
+claude plugin install hardware-review@far-north-tech
 ```
 
-(or `/plugin marketplace add far-north-tech/hardware-review-skill` and `/plugin install hardware-review@hardware-review-skill`
-in a session). Or, from a clone, link the skill folder: `ln -s "$PWD/hardware-review" ~/.claude/skills/hardware-review`.
+(or `/plugin marketplace add far-north-tech/claude-plugins` and `/plugin install hardware-review@far-north-tech` in a
+session). `claude plugin marketplace update far-north-tech` fetches the latest list.
+
+This repository is a marketplace of its own too, for installing from a clone (for example, to try a change):
+`claude plugin marketplace add "$PWD"` then `claude plugin install hardware-review@hardware-review-skill`. Or link the
+skill folder: `ln -s "$PWD/hardware-review" ~/.claude/skills/hardware-review`.
 
 Needs KiCad 10 (its Python with `pcbnew`, and `kicad-cli`), `pdftoppm` for layer images, and optionally
 `easyeda2kicad` (to fetch JLCPCB's footprints) and a local JLCPCB parts database.

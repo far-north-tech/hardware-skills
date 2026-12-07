@@ -12,9 +12,11 @@ levels (check, review, audit) plus a production-file check.
   images), `copper_graph.py` (a net's copper as a graph, for the two before), `assembly_fit.py` (placement file
   against JLCPCB's footprints).
   Python style: full-word names, type hints, `from X import Y` imports.
-- `.claude-plugin/marketplace.json`: makes the repo a plugin marketplace, so the skill installs straight from GitHub
-  (`claude plugin marketplace add far-north-tech/hardware-review-skill`). Only tracked files are installed, and with
-  their git modes: `run.sh` must stay committed executable.
+- `.claude-plugin/marketplace.json`: makes the repo a plugin marketplace of its own (`hardware-review-skill`), used by
+  CI and to install from a clone. Users install from the organization's marketplace instead,
+  `far-north-tech/claude-plugins` (`hardware-review@far-north-tech`), whose entry points at this repo's default branch
+  and acts as the plugin's manifest: keep its `skills`, description, license and keywords in step with this file.
+  Only tracked files are installed, and with their git modes: `run.sh` must stay committed executable.
 - `tests/`: unittest tests of the scripts, run with `tests/run.sh` (KiCad's Python). They build small invented boards
   with pcbnew (`tests/boards.py`), never real ones. `tests/test_skill_files.py` checks the installed files (frontmatter,
   references and scripts named and present, marketplace entry, no board data tracked) with plain Python.
