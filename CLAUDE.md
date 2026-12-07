@@ -12,7 +12,7 @@ levels (check, review, audit) plus a production-file check.
   images), `copper_graph.py` (a net's copper as a graph, for the two before), `assembly_fit.py` (placement file
   against JLCPCB's footprints).
   Python style: full-word names, type hints, `from X import Y` imports.
-- `.claude-plugin/marketplace.json`: makes the repo a plugin marketplace of its own (`hardware-review-skill`), used by
+- `.claude-plugin/marketplace.json`: makes the repo a plugin marketplace of its own (`hardware-skills`), used by
   CI and to install from a clone. Users install from the organization's marketplace instead,
   `far-north-tech/claude-plugins` (`hardware-review@far-north-tech`), whose entry points at this repo's default branch
   and acts as the plugin's manifest: keep its `skills`, description, license and keywords in step with this file.
