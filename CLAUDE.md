@@ -1,19 +1,19 @@
 # CLAUDE.md
 
-This repo develops the `hardware-review` Claude Code skill: a pre-order review of KiCad boards for JLCPCB at three
-levels (check, review, audit) plus a production-file check.
+This repo develops the `hardware-skills` Claude Code plugin. Its one skill so far, `pcba-review`, is a pre-order
+review of KiCad boards for JLCPCB at three levels (check, review, audit) plus a production-file check.
 
 ## Layout
 
-- `hardware-review/SKILL.md`: levels, ground rules, setup, the check level, the report format, reviews.md.
-- `hardware-review/references/`: `review.md`, `audit.md`, `production.md`, `reviews-file.md`, `jlcpcb.md`.
-- `hardware-review/scripts/`: `run.sh` (finds KiCad's Python), `preflight.py` (check level), `board_facts.py`
+- `pcba-review/SKILL.md`: levels, ground rules, setup, the check level, the report format, reviews.md.
+- `pcba-review/references/`: `review.md`, `audit.md`, `production.md`, `reviews-file.md`, `jlcpcb.md`.
+- `pcba-review/scripts/`: `run.sh` (finds KiCad's Python), `preflight.py` (check level), `board_facts.py`
   (netlist, nets, decoupling, pairs, images), `layout.py` (tracks, copper paths, planes under tracks, region
   images), `copper_graph.py` (a net's copper as a graph, for the two before), `assembly_fit.py` (placement file
   against JLCPCB's footprints).
   Python style: full-word names, type hints, `from X import Y` imports.
 - `.claude-plugin/plugin.json`: the plugin's manifest (name, description, license, keywords, `skills`). Users install
-  it from the organization's marketplace, `far-north-tech/plugin-marketplace` (`hardware-review@far-north-tech`), whose
+  it from the organization's marketplace, `far-north-tech/plugin-marketplace` (`hardware-skills@far-north-tech`), whose
   entry only names this repo; this repo is not a marketplace itself. No `version`: installs follow the default
   branch's latest commit.
   Only tracked files are installed, and with their git modes: `run.sh` must stay committed executable.

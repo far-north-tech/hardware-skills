@@ -38,7 +38,7 @@ jobs:
           pip install --requirement requirements-lint.txt
           ruff check .
       - name: ShellCheck
-        run: shellcheck hardware-review/scripts/run.sh tests/run.sh
+        run: shellcheck pcba-review/scripts/run.sh tests/run.sh
 
   install:
     name: Skill and plugin files
@@ -77,12 +77,12 @@ jobs:
           export HOME="$RUNNER_TEMP/home"
           marketplace="$RUNNER_TEMP/marketplace"
           mkdir -p "$HOME" "$marketplace/.claude-plugin"
-          git archive --prefix=hardware-review/ HEAD | tar -x -C "$marketplace"
-          echo '{"name": "ci", "owner": {"name": "ci"}, "plugins": [{"name": "hardware-review", "source": "./hardware-review"}]}' \
+          git archive --prefix=hardware-skills/ HEAD | tar -x -C "$marketplace"
+          echo '{"name": "ci", "owner": {"name": "ci"}, "plugins": [{"name": "hardware-skills", "source": "./hardware-skills"}]}' \
             > "$marketplace/.claude-plugin/marketplace.json"
           claude plugin marketplace add "$marketplace"
-          claude plugin install hardware-review@ci
-          skill="$(find "$HOME/.claude/plugins" -path '*/hardware-review/SKILL.md' -print -quit)"
+          claude plugin install hardware-skills@ci
+          skill="$(find "$HOME/.claude/plugins" -path '*/pcba-review/SKILL.md' -print -quit)"
           test -n "$skill" || { echo "SKILL.md was not installed"; exit 1; }
           folder="$(dirname "$skill")"
           for file in references/review.md references/audit.md references/production.md \

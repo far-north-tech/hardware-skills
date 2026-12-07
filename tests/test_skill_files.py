@@ -10,7 +10,7 @@ from subprocess import run
 from unittest import SkipTest, TestCase
 
 REPOSITORY = Path(__file__).resolve().parent.parent
-SKILL = REPOSITORY / "hardware-review"
+SKILL = REPOSITORY / "pcba-review"
 # The frontmatter keys the Agent Skills format allows.
 ALLOWED_KEYS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}
 
@@ -79,7 +79,7 @@ class RepositoryTest(TestCase):
     def test_run_sh_is_executable_in_git(self) -> None:
         """An install from the repo gets git's file modes: run.sh must be committed executable."""
         modes = {line.split("\t")[1]: line.split()[0] for line in tracked_files()}
-        for path in ("hardware-review/scripts/run.sh", "tests/run.sh"):
+        for path in ("pcba-review/scripts/run.sh", "tests/run.sh"):
             if path in modes:
                 self.assertEqual(modes[path], "100755", f"{path}: git update-index --chmod=+x {path}")
             self.assertTrue((REPOSITORY / path).stat().st_mode & 0o111, f"{path} is not executable")
@@ -107,12 +107,13 @@ class PluginTest(TestCase):
     def test_manifest_points_at_the_skill(self) -> None:
         marketplace = REPOSITORY / ".claude-plugin" / "marketplace.json"
         self.assertFalse(marketplace.exists(), "far-north-tech/plugin-marketplace is the marketplace")
-        self.assertEqual(self.manifest["name"], SKILL.name)
+        self.assertEqual(self.manifest["name"], "hardware-skills")
         self.assertTrue(self.manifest.get("description"))
         self.assertNotIn("version", self.manifest, "with a version, installs only update when it is bumped")
         for folder in self.manifest["skills"]:
             self.assertTrue(folder.startswith("./"), folder)
             self.assertTrue((REPOSITORY / folder / "SKILL.md").is_file(), folder)
+        self.assertIn(f"./{SKILL.name}", self.manifest["skills"])
 
     def test_readme_install_commands_match(self) -> None:
         readme = (REPOSITORY / "README.md").read_text()
