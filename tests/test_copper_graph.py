@@ -34,6 +34,44 @@ class GraphSearchTest(TestCase):
         self.assertIsNone(graph.path("a", "c"))
         self.assertEqual(graph.path("a", "a"), (["a"], []))
 
+    def test_negative_length_is_refused(self) -> None:
+        graph = NetGraph(None, "N")
+        with self.assertRaises(ValueError):
+            graph.connect("a", "b", Step("track", -0.1))
+
+
+class TrackCapTest(ScratchTestCase):
+    """A track end inside another track's rounded cap, just past that track's own end. Its junction once got a
+    negative length, and the path search ran until the machine was out of memory."""
+
+    def graph(self, *cap_end: float) -> NetGraph:
+        builder = Builder()
+        builder.footprint("P1", 5, 5, [(1, 0, 0, "A")])
+        builder.footprint("P2", 15, 5, [(1, 0, 0, "A")])
+        builder.footprint("P3", 10, 10, [(1, 0, 0, "A")])
+        builder.track("A", (5, 5), (10, 5), width=0.5)
+        builder.track("A", (10, 5), (15, 5), width=0.5)
+        builder.track("A", cap_end, (10, 10))
+        return build(builder.save(self.scratch / "cap.kicad_pcb"), "A")
+
+    def assert_lengths(self, graph: NetGraph) -> None:
+        lengths = [step.length for steps in graph.edges.values() for _, step in steps]
+        self.assertGreaterEqual(min(lengths), 0.0)  # checked first: a negative one would hang the search
+        pads = {pad_name(node): node for node in graph.pads}
+        distances, _ = graph.distances([pads["P1.1"]])
+        # Each joint may be off by up to half the branch's 0.25 mm width: distances off a centre line are left out.
+        self.assertAlmostEqual(distances[pads["P2.1"]], 10.0, delta=0.125)
+        self.assertAlmostEqual(distances[pads["P3.1"]], 10.0, delta=0.125)
+
+    def test_end_past_a_track_end(self) -> None:
+        self.assert_lengths(self.graph(10.1, 5))
+
+    def test_end_before_a_track_start(self) -> None:
+        self.assert_lengths(self.graph(9.9, 5))
+
+    def test_end_beside_the_joint(self) -> None:
+        self.assert_lengths(self.graph(10, 5.1))
+
 
 class BoardGraphTest(ScratchTestCase):
     def setUp(self) -> None:

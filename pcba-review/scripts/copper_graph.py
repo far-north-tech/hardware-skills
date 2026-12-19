@@ -30,6 +30,9 @@ class NetGraph:
     total_track_length: float = 0.0
 
     def connect(self, first: Node, second: Node, step: Step) -> None:
+        # distances() would circle over a negative length for ever, its queue growing until memory runs out.
+        if step.length < 0:
+            raise ValueError(f"negative length {step.length} mm between {first} and {second} on {self.net}")
         self.edges.setdefault(first, []).append((second, step))
         self.edges.setdefault(second, []).append((first, step))
 
@@ -72,6 +75,19 @@ def pad_name(node: Node) -> str:
     return f"{node[1]}.{node[2]}"
 
 
+def distance_along(track, position: VECTOR2I) -> float:
+    """How far along the track's chord a point on its copper lies: below 0 or above the chord's length in the rounded
+    cap past an end of a straight track. How far it lies off the centre line, at most half the width, is left out."""
+    start, end = track.GetStart(), track.GetEnd()
+    chord, offset = end - start, position - start
+    length = chord.EuclideanNorm()
+    if not length:
+        return 0.0
+    if track.GetClass() == "PCB_ARC":
+        return min(offset.EuclideanNorm(), length)
+    return (offset.x * chord.x + offset.y * chord.y) / length
+
+
 def build(board: BOARD, net: str, with_pours: bool = False) -> NetGraph:
     """Track ends join when they meet exactly on one layer, or fall inside a via or a pad on that layer. A pad is one
     node on all its layers. With with_pours, every filled pour piece is a node, joined with no length to the track
@@ -92,13 +108,14 @@ def build(board: BOARD, net: str, with_pours: bool = False) -> NetGraph:
         graph.total_track_length += ToMM(track.GetLength())
     # A track end that lands part-way along another track (a T-junction) splits that track there, so a path along it
     # passes through the junction and a branch is measured from where it leaves. Arcs are split in proportion to the
-    # straight-line distance from their start.
+    # straight-line distance from their start. An end in the track's rounded cap lies just past the track's own end:
+    # the stops are sorted with both ends among them, so no stretch gets a negative length.
     for track in tracks:
         layer, start, end = track.GetLayer(), track.GetStart(), track.GetEnd()
         chord = (end - start).EuclideanNorm()
-        junctions = sorted(((position - start).EuclideanNorm(), node) for node, (position, end_layer) in ends.items()
-                           if end_layer == layer and position not in (start, end) and track.HitTest(position))
-        stops = [(0.0, ("end", start.x, start.y, layer)), *junctions, (chord, ("end", end.x, end.y, layer))]
+        junctions = [(distance_along(track, position), node) for node, (position, end_layer) in ends.items()
+                     if end_layer == layer and position not in (start, end) and track.HitTest(position)]
+        stops = sorted([(0.0, ("end", start.x, start.y, layer)), *junctions, (chord, ("end", end.x, end.y, layer))])
         scale = ToMM(track.GetLength()) / chord if chord else 0.0
         for (here, first), (there, second) in zip(stops, stops[1:]):
             length = (there - here) * scale if junctions else ToMM(track.GetLength())
