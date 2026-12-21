@@ -58,6 +58,10 @@ These come from reviews that went wrong; each has a reason.
    - **Your decision**: a real trade-off (cost, an Extended part, a margin that is thin but probably fine).
      Give the options and a recommendation.
    - **Check at bring-up**: low risk, can't be settled on paper; say how to check it with the tools at hand.
+   - **Suggested hardening** (audit only): not a fault, the board works as designed and meets its datasheets, but
+     a foreseeable fault (ESD, a pin shorted to its neighbour, a shorted output, a powered device on an unpowered
+     board) could damage it or what it connects to, and a small change would prevent that. Give the fault, the
+     change and its cost.
 5. **Coverage is part of the result.** List what was checked, how, and what was not (live stock, placement
    preview, anything needing the fab's website or a part you couldn't get a datasheet for).
 6. **Privacy.** Web searches and downloads use part numbers only; don't put project names, file contents or
@@ -139,6 +143,9 @@ Lead with the verdict in one or two sentences: ready to order, or not, and why. 
 
 **Check at bring-up**
 - <Finding>: what to look for, how to check it.
+
+**Suggested hardening** (audit)
+- <Finding>: the fault condition, what it would damage, the change and its cost.
 
 **Checked, no change needed**: the main areas checked and how (briefly).
 

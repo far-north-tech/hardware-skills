@@ -105,8 +105,8 @@ For every path carrying more than a few hundred mA (input to regulator, switch, 
 
 - **Current shunts**: the amplifier's inputs must connect at the shunt's own pads, on separate tracks that carry no
   load current (Kelvin connection, ideally with net ties at the pad edges). If any load current flows through
-  the copper between a sense input and the shunt, the reading includes that copper's resistance: on a 10 mΩ shunt,
-  a few mm of 0.5 mm track adds tens of percent. Trace both inputs.
+  the copper between a sense input and the shunt, the reading includes that copper's resistance: 1 oz copper is
+  about 0.5 mΩ per square, so each mm of 0.5 mm track adds about 1 mΩ, 10 % of a 10 mΩ shunt. Trace both inputs.
 - Voltage dividers and ADC inputs: range fits the ADC reference at the maximum input, divider impedance suits the
   ADC's sampling, and no input is driven above the unpowered chip's rail (back-powering).
 - Reference and analog grounds: where they join, and that no high current crosses the join.
